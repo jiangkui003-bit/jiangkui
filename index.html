@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>手机内存与存储清理助手 · PhoneMem Helper</title>
+  <style>
+    /* ===== 主题变量（默认 GitHub Dark 深色极客风） ===== */
+    :root {
+      --bg: #0d1117;
+      --bg-card: #161b22;
+      --bg-subtle: #21262d;
+      --bg-header: rgba(13, 17, 23, 0.88);
+      --border: #30363d;
+      --border-strong: #484f58;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --primary: #58a6ff;
+      --primary-bg: rgba(88, 166, 255, 0.14);
+      --ok: #3fb950;
+      --ok-bg: rgba(63, 185, 80, 0.14);
+      --warn: #d29922;
+      --warn-bg: rgba(210, 153, 34, 0.16);
+      --danger: #f85149;
+      --danger-bg: rgba(248, 81, 73, 0.15);
+      --purple: #a371f7;
+      --cyan: #39c5cf;
+      --shadow: 0 10px 28px rgba(1, 4, 9, 0.5);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --tabbar-h: 64px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f6f8fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef1f4;
+      --bg-header: rgba(246, 248, 250, 0.9);
+      --border: #d0d7de;
+      --border-strong: #afb8c1;
+      --text: #1f2328;
+      --text-muted: #656d76;
+      --primary: #0969da;
+      --primary-bg: rgba(9, 105, 218, 0.1);
+      --ok: #1a7f37;
+      --ok-bg: rgba(26, 127, 55, 0.1);
+      --warn: #9a6700;
+      --warn-bg: rgba(154, 103, 0, 0.12);
+      --danger: #cf222e;
+      --danger-bg: rgba(207, 34, 46, 0.1);
+      --purple: #8250df;
+      --cyan: #0891b2;
+      --shadow: 0 10px 28px rgba(31, 35, 40, 0.1);
+    }
+
+    /* ===== 基础重置 ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      min-height: 40px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active { transform: scale(0.97); }
+    button:hover { border-color: var(--border-strong); }
+
+    svg.ico {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ===== 顶部 Header ===== */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-header);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--ok) 100%);
+      color: #0d1117;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    html[data-theme="light"] .brand-icon { color: #ffffff; }
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      background: var(--bg-card);
+      border-radius: 10px;
+    }
+
+    /* ===== 桌面端顶部导航 ===== */
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+    .desktop-nav button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0 12px;
+      min-height: 36px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 8px;
+    }
+    .desktop-nav button.active {
+      background: var(--primary-bg);
+      color: var(--primary);
+    }
+
+    /* ===== 主容器 ===== */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 14px calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom));
+    }
+
+    /* ===== 诚实透明声明条 ===== */
+    .honest-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      background: var(--primary-bg);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .honest-banner strong { color: var(--primary); }
+
+    /* ===== 卡片与网格 ===== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 720px) {
+      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .desktop-nav { display: flex; }
+      .tabbar { display: none !important; }
+      .container { padding-bottom: 92px; }
+      .floating-clean-bar { bottom: 20px !important; }
+    }
+
+    /* ===== 徽章 ===== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+    .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+    .badge.primary { background: var(--primary-bg); color: var(--primary); border-color: transparent; }
+
+    /* ===== SVG 环形仪表盘 ===== */
+    .gauge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .gauge-svg-box {
+      position: relative;
+      width: 116px;
+      height: 116px;
+      flex-shrink: 0;
+    }
+    .gauge-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .gauge-track {
+      fill: none;
+      stroke: var(--bg-subtle);
+      stroke-width: 11;
+    }
+    .gauge-fill {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 11;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
+    }
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .gauge-pct {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .gauge-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .gauge-info {
+      min-width: 0;
+      flex: 1;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .kv-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .kv-line span { color: var(--text-muted); font-size: 12.5px; }
+    .kv-line strong { font-weight: 700; font-size: 13px; }
+    .tip-note {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ===== 存储构成堆叠条形图 ===== */
+    .stacked-bar {
+      width: 100%;
+      height: 18px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .stacked-seg {
+      height: 100%;
+      transition: width 0.5s ease;
+    }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+    }
+    @media (min-width: 640px) {
+      .legend-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      min-width: 0;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .legend-label { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-val { margin-left: auto; font-weight: 600; white-space: nowrap; }
+
+    /* ===== 按钮组 ===== */
+    .btn-primary {
+      background: var(--primary);
+      border-color: transparent;
+      color: #0d1117;
+      font-weight: 700;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    html[data-theme="light"] .btn-primary { color: #ffffff; }
+    .btn-ok {
+      background: var(--ok);
+      border-color: transparent;
+      color: #0d1117;
+      font-weight: 700;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    html[data-theme="light"] .btn-ok { color: #ffffff; }
+    .btn-danger {
+      background: var(--danger-bg);
+      border-color: rgba(248, 81, 73, 0.45);
+      color: var(--danger);
+      font-weight: 600;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-ghost {
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-weight: 600;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-sm {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 12.5px;
+    }
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 600px) {
+      .quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    /* ===== 清理历史 ===== */
+    .history-list {
+      display: grid;
+      gap: 8px;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+    }
+    .history-left { min-width: 0; }
+    .history-time { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .history-right { text-align: right; flex-shrink: 0; }
+    .history-freed { font-weight: 700; color: var(--ok); }
+    .history-diff { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ===== 缓存清理列表 ===== */
+    .clean-toolbar {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      min-height: 40px;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); }
+    .textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .chips-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .chip.active {
+      background: var(--primary);
+      border-color: transparent;
+      color: #0d1117;
+      font-weight: 700;
+    }
+    html[data-theme="light"] .chip.active { color: #ffffff; }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 720px) {
+      .items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .clean-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .clean-item.selected {
+      border-color: var(--primary);
+      background: linear-gradient(180deg, var(--primary-bg) 0%, var(--bg-card) 55%);
+    }
+    .clean-item.highlight {
+      box-shadow: 0 0 0 2px var(--ok);
+    }
+    .check-wrap {
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+    .check-wrap input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .item-body { flex: 1; min-width: 0; }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .item-name {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .item-sizes {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .item-clean-val {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--ok);
+    }
+    .item-path {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    /* ===== 底部悬浮清理栏 ===== */
+    .floating-clean-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--tabbar-h) + 10px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(130%);
+      width: calc(100% - 24px);
+      max-width: 680px;
+      z-index: 35;
+      background: var(--bg-card);
+      border: 1px solid var(--primary);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .floating-clean-bar.show {
+      transform: translateX(-50%) translateY(0);
+    }
+    .fcb-text { font-size: 13px; line-height: 1.3; }
+    .fcb-text strong { color: var(--ok); font-size: 15px; }
+
+    /* ===== 实时检测指标卡 ===== */
+    .diag-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 640px) {
+      .diag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .diag-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .diag-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+    .diag-value { font-size: 17px; font-weight: 700; word-break: break-word; }
+    .diag-api { font-size: 11px; color: var(--primary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-top: 4px; }
+    .diag-note { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+    .mini-bar {
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+    }
+    .mini-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    /* ===== 清理指引 ===== */
+    .guide-progress {
+      margin-bottom: 12px;
+    }
+    .guide-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 8px;
+    }
+    .guide-step.done { opacity: 0.72; }
+    .guide-step.done .guide-step-title { text-decoration: line-through; }
+    .guide-step input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--ok);
+      margin-top: 1px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .guide-step-title { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+    .guide-step-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+    .guide-warn {
+      margin-top: 6px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ===== 视图切换 ===== */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ===== 底部导航 TabBar ===== */
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: var(--bg-header);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .tabbar-inner {
+      height: var(--tabbar-h);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .tab-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      min-height: 44px;
+    }
+    .tab-btn.active { color: var(--primary); }
+
+    /* ===== 弹窗 Modal ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(1, 4, 9, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 600px) {
+      .modal { border-radius: 16px; padding: 20px; }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; }
+    .form-grid { display: grid; gap: 11px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* ===== 清理进度条 ===== */
+    .progress-box {
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-top: 10px;
+    }
+    .progress-track {
+      height: 12px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--ok) 100%);
+      transition: width 0.1s linear;
+    }
+
+    /* ===== Toast ===== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: 70px;
+      transform: translateX(-50%) translateY(-12px);
+      background: #1f242c;
+      color: #e6edf3;
+      border: 1px solid var(--border-strong);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty-box {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      grid-column: 1 / -1;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <!-- 顶部 Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/><path d="M9 7h6M9 11h4"/></svg>
+        </div>
+        <div style="min-width:0;">
+          <h1 class="brand-title">手机内存与存储清理助手</h1>
+          <p class="brand-sub">PhoneMem Helper · 透明检测 · 离线可用</p>
+        </div>
+      </div>
+
+      <!-- 桌面端顶部导航 -->
+      <nav class="desktop-nav" aria-label="桌面端导航">
+        <button class="active" data-tab="overview">总览</button>
+        <button data-tab="clean">缓存清理</button>
+        <button data-tab="diag">实时检测</button>
+        <button data-tab="guide">清理指引</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="btnTheme" title="切换深/浅色主题" aria-label="切换主题">
+          <svg class="ico" id="themeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="icon-btn" id="btnOpenSettings" title="设备容量设置与导出" aria-label="设备设置">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 诚实透明声明条 -->
+    <div class="honest-banner">
+      <svg class="ico" style="color:var(--primary); margin-top:2px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div>
+        <strong>透明声明（无假“一键加速”）：</strong>受浏览器沙盒安全限制，纯网页无法直接读取或清理其他 App 的实时内存/存储。本应用提供 <strong>【真实浏览器检测与本站缓存清理】</strong> + <strong>【手机存储清理规划台（手动录入真实占用）】</strong> + <strong>【Android / iOS 原生清理指引】</strong>。
+      </div>
+    </div>
+
+    <!-- ===== 视图 1：总览 ===== -->
+    <section class="view active" id="view-overview">
+      <div class="grid-2">
+        <!-- 手机存储空间仪表盘 -->
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-head">
+            <h2 class="card-title">
+              手机存储空间
+              <span class="badge warn">手动录入 / 规划</span>
+            </h2>
+            <button class="btn-ghost btn-sm" id="btnEditCapacity">编辑容量</button>
+          </div>
+          <div class="gauge-wrap">
+            <div class="gauge-svg-box">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-track" cx="60" cy="60" r="50" />
+                <circle class="gauge-fill" id="storageGaugeFill" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-pct" id="storagePct">0%</span>
+                <span class="gauge-sub">已使用</span>
+              </div>
+            </div>
+            <div class="gauge-info">
+              <div class="kv-line"><span>总容量</span><strong id="ovTotalCap">256 GB</strong></div>
+              <div class="kv-line"><span>已用空间</span><strong id="ovUsedCap">0 GB</strong></div>
+              <div class="kv-line"><span>可用空间</span><strong id="ovFreeCap" style="color:var(--ok);">0 GB</strong></div>
+              <div class="kv-line"><span>可安全清理</span><strong id="ovSafeClean" style="color:var(--primary);">0 MB</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 运行内存 / 设备状态仪表盘 -->
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-head">
+            <h2 class="card-title">
+              运行内存 (RAM)
+              <span class="badge primary" id="ramSourceBadge">浏览器粗略检测</span>
+            </h2>
+            <button class="btn-ghost btn-sm" id="btnEditRam">设置</button>
+          </div>
+          <div class="gauge-wrap">
+            <div class="gauge-svg-box">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-track" cx="60" cy="60" r="50" />
+                <circle class="gauge-fill" id="ramGaugeFill" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="180" style="stroke:var(--ok);" />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-pct" id="ramGaugeVal">--</span>
+                <span class="gauge-sub">设备 RAM</span>
+              </div>
+            </div>
+            <div class="gauge-info">
+              <div class="kv-line"><span>当前状态</span><strong style="color:var(--ok);">无需强杀后台</strong></div>
+              <div class="kv-line"><span>CPU 核心</span><strong id="ovCpuCores">--</strong></div>
+              <div class="kv-line"><span>累计已释放</span><strong id="ovTotalFreed" style="color:var(--ok);">0 MB</strong></div>
+            </div>
+          </div>
+          <div class="tip-note">
+            💡 现代 Android / iOS 会自动管理后台内存，频繁强杀后台反而会增加耗电与重新加载时间。释放空间请优先清理<strong>应用缓存</strong>与<strong>大文件</strong>。
+          </div>
+        </div>
+      </div>
+
+      <!-- 存储构成堆叠条形图 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">存储构成分布</h2>
+          <span class="badge">基于总容量与清单自动估算</span>
+        </div>
+        <div class="stacked-bar" id="stackedBar"></div>
+        <div class="legend-grid" id="stackedLegend"></div>
+      </div>
+
+      <!-- 核心快捷操作区 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">快捷操作</h2>
+        </div>
+        <div class="quick-actions">
+          <button class="btn-primary" id="btnQuickAnalyze">
+            <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            一键分析可清理项
+          </button>
+          <button class="btn-ghost" id="btnQuickDiag">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            查看真实网页检测
+          </button>
+          <button class="btn-ghost" id="btnQuickGuide">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            打开原生清理清单
+          </button>
+        </div>
+      </div>
+
+      <!-- 清理历史记录 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">清理历史与累计释放</h2>
+          <div class="btn-row">
+            <span class="badge ok" id="historyTotalBadge">累计释放 0 MB</span>
+            <button class="btn-danger btn-sm" id="btnClearHistory">清空历史</button>
+          </div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- ===== 视图 2：缓存清理 ===== -->
+    <section class="view" id="view-clean">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">
+              手机存储与清理规划台
+              <span class="badge warn">示例数据，点击编辑为真实值</span>
+            </h2>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary btn-sm" id="btnAddItem">+ 添加项目</button>
+            <button class="btn-ghost btn-sm" id="btnRestoreSamples">恢复示例</button>
+            <button class="btn-danger btn-sm" id="btnClearItems">清空空表</button>
+          </div>
+        </div>
+
+        <div class="kv-line" style="padding:10px 12px; background:var(--bg); border:1px solid var(--border); border-radius:10px; margin-bottom:10px; flex-wrap:wrap;">
+          <span>已勾选可释放：<strong id="selTotalText" style="color:var(--ok); font-size:15px;">0 MB</strong>（<span id="selCountText">0</span> 项）</span>
+          <button class="btn-ok btn-sm" id="btnToggleSelectSafe">全选安全项</button>
+        </div>
+
+        <div class="clean-toolbar">
+          <div class="search-row">
+            <input class="input" id="searchInput" placeholder="搜索应用、分类或路径提示..." style="flex:1; min-width:180px;" />
+            <button class="btn-ghost" id="btnSortToggle">排序：<span id="sortLabel">可清理 ↓</span></button>
+          </div>
+          <div class="chips-row" id="filterChips">
+            <button class="chip active" data-filter="all">全部</button>
+            <button class="chip" data-filter="safe">安全可清</button>
+            <button class="chip" data-filter="caution">谨慎确认</button>
+            <button class="chip" data-filter="社交通讯">社交通讯</button>
+            <button class="chip" data-filter="影音娱乐">影音娱乐</button>
+            <button class="chip" data-filter="游戏与文件">游戏与文件</button>
+          </div>
+        </div>
+
+        <div class="items-grid" id="cleanItemsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===== 视图 3：实时检测 ===== -->
+    <section class="view" id="view-diag">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            真实浏览器环境与硬件检测
+            <span class="badge ok">真实 API 读取</span>
+          </h2>
+          <button class="btn-primary btn-sm" id="btnRefreshDiag">刷新采样</button>
+        </div>
+        <div class="diag-grid" id="diagGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            真实清理当前网页缓存
+            <span class="badge ok">实际执行</span>
+          </h2>
+        </div>
+        <div class="diag-grid" style="margin-bottom:12px;">
+          <div class="diag-card">
+            <div class="diag-label">Cache Storage 缓存库</div>
+            <div class="diag-value" id="diagCacheKeys">检测中...</div>
+            <div class="diag-api">caches.keys()</div>
+          </div>
+          <div class="diag-card">
+            <div class="diag-label">localStorage / sessionStorage 占用</div>
+            <div class="diag-value" id="diagStorageBytes">检测中...</div>
+            <div class="diag-api">UTF-16 近似字节估算</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-ok" id="btnRealClearWebCache">清理临时网页缓存与 Cache Storage</button>
+          <button class="btn-ghost" id="btnCreateTestCache">生成并测速 50KB 临时测试缓存</button>
+          <button class="btn-danger" id="btnResetAllAppData">重置并清空本应用全部本地数据</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">为什么纯网页无法读取和清理其他 App 的内存？</h2>
+        </div>
+        <div style="font-size:13px; color:var(--text-muted); line-height:1.7;">
+          <p style="margin:0 0 8px;">1. <strong>浏览器沙盒隔离（Sandbox）</strong>：为保护用户隐私与数据安全，任何网页只能访问自身域名（Origin）下的存储空间与内存信息，无法扫描手机里安装了哪些 App，也不能读写其他 App 的私有目录。</p>
+          <p style="margin:0 0 8px;">2. <strong>Android / iOS 系统权限限制</strong>：在原生 App 中，读取其他应用占用需要系统级授权（如 Android 的 <code style="color:var(--primary);">PACKAGE_USAGE_STATS</code> 与 <code style="color:var(--primary);">StorageStatsManager</code>）；而 iOS 对第三方应用完全封禁了跨应用缓存清理能力。</p>
+          <p style="margin:0;">3. <strong>正确的使用姿势</strong>：你可以用本应用的「缓存清理」记录大户占用与规划清理节奏，再到「清理指引」按系统原生路径逐项安全释放空间。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 视图 4：清理指引 ===== -->
+    <section class="view" id="view-guide">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Android / iOS 原生真实清理清单</h2>
+          <button class="btn-ghost btn-sm" id="btnResetChecklist">重置本周清单</button>
+        </div>
+        <div class="chips-row" id="guideTabs" style="margin-bottom:10px;">
+          <button class="chip active" data-guide="android">Android 通用</button>
+          <button class="chip" data-guide="ios">iOS（iPhone）</button>
+          <button class="chip" data-guide="apps">常用大户 App</button>
+        </div>
+        <div class="guide-progress">
+          <div class="kv-line" style="margin-bottom:5px;">
+            <span style="font-size:12.5px; color:var(--text-muted);">当前分类完成进度</span>
+            <strong id="guideProgressText">0 / 0</strong>
+          </div>
+          <div class="mini-bar"><div class="mini-bar-fill" id="guideProgressBar" style="width:0%; background:var(--ok);"></div></div>
+        </div>
+        <div id="guideStepsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">数据备份与清理报告</h2>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="btnCopyReport">复制清理总结报告</button>
+          <button class="btn-ghost" id="btnExportJson">导出 JSON 备份</button>
+          <button class="btn-ghost" id="btnOpenImport">导入 JSON 恢复</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部悬浮清理操作栏 -->
+  <div class="floating-clean-bar" id="floatingCleanBar">
+    <div class="fcb-text">
+      已选 <span id="fcbCount">0</span> 项，共约 <strong id="fcbSize">0 MB</strong>
+    </div>
+    <button class="btn-ok" id="btnExecuteClean">执行清理记录</button>
+  </div>
+
+  <!-- 手机端底部固定 4 Tab -->
+  <nav class="tabbar" aria-label="手机端导航">
+    <div class="tabbar-inner">
+      <button class="tab-btn active" data-tab="overview">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span>总览</span>
+      </button>
+      <button class="tab-btn" data-tab="clean">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        <span>缓存清理</span>
+      </button>
+      <button class="tab-btn" data-tab="diag">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>实时检测</span>
+      </button>
+      <button class="tab-btn" data-tab="guide">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>清理指引</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 弹窗：设备容量与 RAM 设置 -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>设备容量与内存设置</h3>
+        <button class="icon-btn" data-close="settingsModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="cfgTotalGb">手机总存储容量</label>
+          <select class="select" id="cfgTotalGb">
+            <option value="64">64 GB</option>
+            <option value="128">128 GB</option>
+            <option value="256">256 GB</option>
+            <option value="512">512 GB</option>
+            <option value="1024">1 TB (1024 GB)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgSystemGb">系统与基础数据估算占用 (GB)</label>
+          <input class="input" id="cfgSystemGb" type="number" step="0.5" min="5" max="200" />
+        </div>
+        <div class="field">
+          <label for="cfgRamGb">运行内存 RAM（留空则优先用浏览器检测）</label>
+          <select class="select" id="cfgRamGb">
+            <option value="">自动检测 (navigator.deviceMemory)</option>
+            <option value="4">4 GB</option>
+            <option value="6">6 GB</option>
+            <option value="8">8 GB</option>
+            <option value="12">12 GB</option>
+            <option value="16">16 GB</option>
+            <option value="24">24 GB</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" data-close="settingsModal">取消</button>
+        <button class="btn-primary" id="btnSaveSettings">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：新增 / 编辑清理项目 -->
+  <div class="modal-backdrop" id="itemModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="itemModalTitle">添加清理项目</h3>
+        <button class="icon-btn" data-close="itemModal" aria-label="关闭">✕</button>
+      </div>
+      <form id="itemForm" class="form-grid">
+        <input type="hidden" id="itemEditId" />
+        <div class="field">
+          <label for="fName">应用 / 项目名称 *</label>
+          <input class="input" id="fName" required maxlength="40" placeholder="例如：小红书缓存" />
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="fCat">分类</label>
+            <select class="select" id="fCat">
+              <option value="社交通讯">社交通讯</option>
+              <option value="影音娱乐">影音娱乐</option>
+              <option value="游戏与文件">游戏与文件</option>
+              <option value="浏览器与工具">浏览器与工具</option>
+              <option value="系统临时文件">系统临时文件</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fSafety">安全等级</label>
+            <select class="select" id="fSafety">
+              <option value="safe">安全可清</option>
+              <option value="caution">谨慎确认</option>
+              <option value="manual">需手动操作</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="fTotalVal">总占用数值 *</label>
+            <input class="input" id="fTotalVal" type="number" step="any" min="0" required />
+          </div>
+          <div class="field">
+            <label for="fTotalUnit">单位</label>
+            <select class="select" id="fTotalUnit">
+              <option value="MB">MB</option>
+              <option value="GB" selected>GB</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="fCleanVal">可清理缓存数值 *</label>
+            <input class="input" id="fCleanVal" type="number" step="any" min="0" required />
+          </div>
+          <div class="field">
+            <label for="fCleanUnit">单位</label>
+            <select class="select" id="fCleanUnit">
+              <option value="MB">MB</option>
+              <option value="GB" selected>GB</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fPath">原生清理路径提示</label>
+          <input class="input" id="fPath" maxlength="100" placeholder="例如：设置 → 存储 → 缓存数据" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-ghost" data-close="itemModal">取消</button>
+          <button type="submit" class="btn-primary">保存项目</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 弹窗：执行清理确认与动画 -->
+  <div class="modal-backdrop" id="cleanConfirmModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>确认执行清理规划</h3>
+        <button class="icon-btn" data-close="cleanConfirmModal" id="btnCloseCleanModal" aria-label="关闭">✕</button>
+      </div>
+      <div id="cleanConfirmBody" style="font-size:13.5px; line-height:1.6;"></div>
+      <div class="progress-box" id="cleanProgressBox" style="display:none;">
+        <div class="kv-line">
+          <span id="cleanProgressLabel">正在记录清理进度...</span>
+          <strong id="cleanProgressPct">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="cleanProgressFill"></div>
+        </div>
+      </div>
+      <div class="modal-foot" id="cleanConfirmFoot">
+        <button class="btn-ghost" data-close="cleanConfirmModal">取消</button>
+        <button class="btn-ok" id="btnConfirmExecute">确认记录清理</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：导入 JSON -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>导入 JSON 备份</h3>
+        <button class="icon-btn" data-close="importModal" aria-label="关闭">✕</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="importFile">方式一：选择 .json 文件</label>
+          <input class="input" id="importFile" type="file" accept=".json,application/json" />
+        </div>
+        <div class="field">
+          <label for="importText">方式二：粘贴 JSON 文本</label>
+          <textarea class="textarea" id="importText" placeholder='{"settings":...,"items":...}'></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" data-close="importModal">取消</button>
+        <button class="btn-primary" id="btnDoImport">确认恢复</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===== 常量与默认示例数据 ===== */
+      const STORAGE_KEY = 'phonemem_helper_v1';
+      const CIRCUMFERENCE = 2 * Math.PI * 50; // 314.159...
+
+      const DEFAULT_ITEMS = [
+        { id: 'i_wechat', name: '微信 / 聊天缓存', category: '社交通讯', safety: 'caution', totalMB: 28600, cleanMB: 4200, path: '微信 → 我 → 设置 → 通用 → 存储空间 → 清理缓存（勿删聊天记录）', selected: false },
+        { id: 'i_video', name: '短视频 App 缓存（抖音 / B站）', category: '影音娱乐', safety: 'safe', totalMB: 14200, cleanMB: 6800, path: 'App 设置 → 释放空间 / 清理缓存', selected: true },
+        { id: 'i_browser', name: '手机浏览器缓存', category: '浏览器与工具', safety: 'safe', totalMB: 2450, cleanMB: 1850, path: '浏览器设置 → 隐私与安全 → 清除缓存图片与文件', selected: true },
+        { id: 'i_game', name: '大型手游资源包（旧补丁残留）', category: '游戏与文件', safety: 'caution', totalMB: 22500, cleanMB: 3100, path: '游戏内设置 → 清理过期资源 / 下载管理', selected: false },
+        { id: 'i_photos', name: '相册「最近删除」与重复大视频', category: '影音娱乐', safety: 'manual', totalMB: 34800, cleanMB: 4600, path: '相册 → 相簿 → 最近删除 → 全部删除', selected: false },
+        { id: 'i_downloads', name: '下载目录旧安装包（APK / 压缩包）', category: '游戏与文件', safety: 'safe', totalMB: 3900, cleanMB: 3400, path: '文件管理 → Download / 下载目录 → 删除无用安装包', selected: true },
+        { id: 'i_music', name: '音乐与播客离线缓存', category: '影音娱乐', safety: 'caution', totalMB: 5600, cleanMB: 2400, path: '音乐 App → 设置 → 边听边存缓存清理', selected: false },
+        { id: 'i_sys', name: '系统临时日志与缩略图缓存', category: '系统临时文件', safety: 'safe', totalMB: 3100, cleanMB: 1650, path: '手机管家 / Files by Google → 垃圾文件清理', selected: true }
+      ];
+
+      const GUIDE_DATA = {
+        android: [
+          { id: 'a1', title: '单应用清除缓存（最安全）', desc: '路径：设置 → 应用 → 查看所有应用 → 选择大户应用 → 存储和缓存 → 清除缓存。', warn: '注意：只点「清除缓存（安全）」，不要误点「清除存储 / 清除数据」，否则会清空登录状态和本地聊天记录。' },
+          { id: 'a2', title: '使用系统设备管家 / Files by Google', desc: '打开手机自带「手机管家」或 Google 的 Files 应用，清理临时日志、残留安装包和重复图片。' },
+          { id: 'a3', title: '清理 Download（下载）目录', desc: '打开文件管理 → Download，按大小排序，删除已经安装过的 APK 和过期压缩包。' },
+          { id: 'a4', title: '关闭相册云端原图重复占用', desc: '若已开启云备份，可点击「释放空间」移除已备份至云端的本地高清原图。' }
+        ],
+        ios: [
+          { id: 'i1', title: '查看 iPhone 储存空间排行', desc: '路径：设置 → 通用 → iPhone 储存空间，等待列表加载后从顶部大户 App 开始排查。' },
+          { id: 'i2', title: '卸载不常用 App（保留文稿和数据）', desc: '在储存空间列表中点开很少用的 App → 选择「卸载 App」，释放本体空间且保留个人数据，以后重装即恢复。' },
+          { id: 'i3', title: '清理 Safari 历史记录与网站数据', desc: '路径：设置 → App → Safari 浏览器 → 清除历史记录与网站数据。', warn: '清理后部分网站需要重新登录。' },
+          { id: 'i4', title: '清空相册「最近删除」与优化存储', desc: '打开照片 → 最近删除 → 全部删除；并在设置 → 照片中开启「优化 iPhone 储存空间」。' },
+          { id: 'i5', title: '重启手机释放运行内存（RAM）', desc: '定期关机重启一次 iPhone，可干净释放系统残留的后台缓存与临时内存。' }
+        ],
+        apps: [
+          { id: 'p1', title: '微信 / 即时通讯软件', desc: '进入微信 → 我 → 设置 → 通用 → 存储空间 → 点击「缓存 → 清理」。聊天记录区仅按需勾选过期群聊视频/文件。', warn: '谨慎操作：清理聊天记录前建议先在电脑端微信做一次备份。' },
+          { id: 'p2', title: '短视频 App（抖音 / 快手 / B站）', desc: '进入 App 设置 → 释放空间 / 清理缓存，重点清理离线观看视频与临时缓存。' },
+          { id: 'p3', title: '手机浏览器缓存', desc: '在 Chrome / Edge / 系统浏览器设置中仅勾选「缓存的图片和文件」进行清理，避免误删已保存密码。' },
+          { id: 'p4', title: '大型手游更新残留', desc: '使用游戏内置的「资源校验 / 清理冗余资源」功能，避免直接清除整个应用数据导致重新下载几十 GB。' }
+        ]
+      };
+
+      const DEFAULT_STATE = {
+        theme: 'dark',
+        settings: {
+          totalGB: 256,
+          systemGB: 24,
+          ramOverrideGB: ''
+        },
+        items: DEFAULT_ITEMS,
+        history: [],
+        checklistDone: {},
+        filter: 'all',
+        search: '',
+        sortBy: 'clean', // 'clean' | 'total'
+        guideTab: 'android'
+      };
+
+      let state = null;
+      let toastTimer = null;
+      let highlightRecommended = false;
+
+      /* ===== DOM 辅助 ===== */
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /* ===== 精确容量换算（避免浮点误差） ===== */
+      function round2(n) {
+        return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+      }
+      function fmtSize(mb) {
+        const val = Math.max(0, Number(mb) || 0);
+        if (val >= 1024) {
+          return `${round2(val / 1024).toFixed(2).replace(/\.00$/, '')} GB`;
+        }
+        return `${round2(val).toFixed(1).replace(/\.0$/, '')} MB`;
+      }
+      function fmtGB(gb) {
+        return `${round2(Math.max(0, Number(gb) || 0)).toFixed(2).replace(/\.00$/, '')} GB`;
+      }
+      function fmtTime(ts) {
+        const d = new Date(ts);
+        const p = (v) => String(v).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+      function fmtBytes(bytes) {
+        const b = Math.max(0, Number(bytes) || 0);
+        if (b >= 1024 * 1024 * 1024) return `${round2(b / 1073741824)} GB`;
+        if (b >= 1024 * 1024) return `${round2(b / 1048576)} MB`;
+        if (b >= 1024) return `${round2(b / 1024)} KB`;
+        return `${Math.round(b)} B`;
+      }
+
+      function showToast(msg) {
+        const el = $('#toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function openModal(id) { document.getElementById(id).classList.add('open'); }
+      function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+      /* ===== 持久化 ===== */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveState();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          state = {
+            theme: parsed.theme === 'light' ? 'light' : 'dark',
+            settings: Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {}),
+            items: Array.isArray(parsed.items) ? parsed.items : JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+            checklistDone: parsed.checklistDone && typeof parsed.checklistDone === 'object' ? parsed.checklistDone : {},
+            filter: 'all',
+            search: '',
+            sortBy: 'clean',
+            guideTab: 'android'
+          };
+        } catch (e) {
+          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            theme: state.theme,
+            settings: state.settings,
+            items: state.items,
+            history: state.history,
+            checklistDone: state.checklistDone
+          }));
+        } catch (e) {
+          showToast('本地存储已满或不可用');
+        }
+      }
+
+      function applyTheme(theme) {
+        state.theme = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        const icon = $('#themeIcon');
+        if (state.theme === 'light') {
+          icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+        } else {
+          icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+        }
+        saveState();
+      }
+
+      /* ===== Tab 切换 ===== */
+      function switchTab(tab) {
+        $$('.view').forEach((v) => v.classList.remove('active'));
+        document.getElementById('view-' + tab).classList.add('active');
+        $$('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        updateFloatingBar();
+        if (tab === 'diag') runDiagnostics();
+        if (tab === 'guide') renderGuide();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      /* ===== 1. 渲染总览 ===== */
+      function computeStorageSummary() {
+        const totalMB = (Number(state.settings.totalGB) || 256) * 1024;
+        const sysMB = (Number(state.settings.systemGB) || 24) * 1024;
+
+        let itemsTotalMB = 0;
+        let safeCleanMB = 0;
+        let allCleanMB = 0;
+        let photoVideoMB = 0;
+        let docPkgMB = 0;
+
+        state.items.forEach((it) => {
+          const t = Math.max(0, Number(it.totalMB) || 0);
+          const c = Math.max(0, Math.min(t, Number(it.cleanMB) || 0));
+          itemsTotalMB += t;
+          allCleanMB += c;
+          if (it.safety === 'safe') safeCleanMB += c;
+          if (it.category === '影音娱乐') photoVideoMB += (t - c);
+          else if (it.category === '游戏与文件') docPkgMB += (t - c);
+        });
+
+        const appBodyMB = Math.max(0, itemsTotalMB - allCleanMB - photoVideoMB - docPkgMB);
+        const usedMB = Math.min(totalMB, sysMB + itemsTotalMB);
+        const freeMB = Math.max(0, totalMB - usedMB);
+        const pct = totalMB > 0 ? Math.min(100, (usedMB / totalMB) * 100) : 0;
+
+        return { totalMB, sysMB, appBodyMB, allCleanMB, safeCleanMB, photoVideoMB, docPkgMB, usedMB, freeMB, pct };
+      }
+
+      function renderOverview() {
+        const s = computeStorageSummary();
+        const fill = $('#storageGaugeFill');
+        fill.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - s.pct / 100));
+        fill.style.stroke = s.pct >= 85 ? 'var(--danger)' : s.pct >= 70 ? 'var(--warn)' : 'var(--primary)';
+
+        $('#storagePct').textContent = `${round2(s.pct)}%`;
+        $('#ovTotalCap').textContent = fmtGB(s.totalMB / 1024);
+        $('#ovUsedCap').textContent = fmtSize(s.usedMB);
+        $('#ovFreeCap').textContent = fmtSize(s.freeMB);
+        $('#ovSafeClean').textContent = fmtSize(s.safeCleanMB);
+
+        // RAM 仪表盘
+        const detectedRam = navigator.deviceMemory;
+        const manualRam = state.settings.ramOverrideGB;
+        const ramVal = manualRam ? Number(manualRam) : detectedRam;
+        const ramBadge = $('#ramSourceBadge');
+        if (manualRam) {
+          ramBadge.textContent = '手动设定';
+          ramBadge.className = 'badge warn';
+        } else if (detectedRam) {
+          ramBadge.textContent = '浏览器粗略检测';
+          ramBadge.className = 'badge primary';
+        } else {
+          ramBadge.textContent = '浏览器不支持';
+          ramBadge.className = 'badge';
+        }
+        $('#ramGaugeVal').textContent = ramVal ? `${ramVal} GB` : '未知';
+        const ramPct = ramVal ? Math.min(100, (ramVal / 16) * 65 + 20) : 35;
+        $('#ramGaugeFill').style.strokeDashoffset = String(CIRCUMFERENCE * (1 - ramPct / 100));
+        $('#ovCpuCores').textContent = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} 核` : '未知';
+
+        // 累计释放
+        const totalFreedMB = state.history.reduce((acc, h) => acc + (Number(h.freedMB) || 0), 0);
+        $('#ovTotalFreed').textContent = fmtSize(totalFreedMB);
+        $('#historyTotalBadge').textContent = `累计释放 ${fmtSize(totalFreedMB)}`;
+
+        // 堆叠条形图
+        const segs = [
+          { label: '系统与基础', val: s.sysMB, color: '#8b949e' },
+          { label: '应用本体', val: s.appBodyMB, color: '#58a6ff' },
+          { label: '可清理缓存', val: s.allCleanMB, color: '#3fb950' },
+          { label: '相册视频', val: s.photoVideoMB, color: '#a371f7' },
+          { label: '游戏与文件', val: s.docPkgMB, color: '#d29922' },
+          { label: '剩余空间', val: s.freeMB, color: '#21262d' }
+        ];
+        $('#stackedBar').innerHTML = segs.map((seg) => {
+          const w = s.totalMB > 0 ? Math.max(0, (seg.val / s.totalMB) * 100) : 0;
+          return `<div class="stacked-seg" style="width:${w}%; background:${seg.color};" title="${seg.label}: ${fmtSize(seg.val)}"></div>`;
+        }).join('');
+        $('#stackedLegend').innerHTML = segs.map((seg) => `
+          <div class="legend-item">
+            <span class="legend-dot" style="background:${seg.color}; border:1px solid var(--border);"></span>
+            <span class="legend-label">${seg.label}</span>
+            <span class="legend-val">${fmtSize(seg.val)}</span>
+          </div>
+        `).join('');
+
+        // 清理历史列表
+        const hList = $('#historyList');
+        if (state.history.length === 0) {
+          hList.innerHTML = `<div class="empty-box">暂无清理记录。前往「缓存清理」勾选条目并执行清理记录后，会在这里自动统计。</div>`;
+        } else {
+          hList.innerHTML = state.history.slice(0, 12).map((h) => `
+            <div class="history-item">
+              <div class="history-left">
+                <div><strong>清理了 ${h.count} 项</strong></div>
+                <div class="history-time">${fmtTime(h.ts)}</div>
+              </div>
+              <div class="history-right">
+                <div class="history-freed">+${fmtSize(h.freedMB)}</div>
+                <div class="history-diff">可用 ${fmtSize(h.beforeFreeMB)} → ${fmtSize(h.afterFreeMB)}</div>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      /* ===== 2. 渲染缓存清理列表 ===== */
+      function getSafetyMeta(safety) {
+        if (safety === 'safe') return { label: '安全可清', cls: 'ok' };
+        if (safety === 'caution') return { label: '谨慎确认', cls: 'warn' };
+        return { label: '需手动操作', cls: 'danger' };
+      }
+
+      function renderCleanList() {
+        const q = state.search.trim().toLowerCase();
+        let list = state.items.filter((it) => {
+          if (state.filter === 'safe' && it.safety !== 'safe') return false;
+          if (state.filter === 'caution' && it.safety === 'safe') return false;
+          if (['社交通讯', '影音娱乐', '游戏与文件'].includes(state.filter) && it.category !== state.filter) return false;
+          if (q && !(it.name + it.category + (it.path || '')).toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        list.sort((a, b) => state.sortBy === 'clean' ? (b.cleanMB - a.cleanMB) : (b.totalMB - a.totalMB));
+
+        const grid = $('#cleanItemsGrid');
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="empty-box">没有匹配的项目，请调整筛选条件或点击「+ 添加项目」。</div>`;
+        } else {
+          grid.innerHTML = list.map((it) => {
+            const sm = getSafetyMeta(it.safety);
+            const hl = highlightRecommended && it.safety === 'safe' && it.cleanMB > 0;
+            return `
+              <article class="clean-item ${it.selected ? 'selected' : ''} ${hl ? 'highlight' : ''}">
+                <label class="check-wrap">
+                  <input type="checkbox" data-check="${escapeHtml(it.id)}" ${it.selected ? 'checked' : ''} aria-label="选择 ${escapeHtml(it.name)}" />
+                </label>
+                <div class="item-body">
+                  <div class="item-top">
+                    <h3 class="item-name">${escapeHtml(it.name)}</h3>
+                  </div>
+                  <div class="item-meta">
+                    <span class="badge ${sm.cls}">${sm.label}</span>
+                    <span class="badge">${escapeHtml(it.category)}</span>
+                  </div>
+                  <div class="item-sizes">
+                    <span>总占用：${fmtSize(it.totalMB)}</span>
+                    <span class="item-clean-val">可清 ${fmtSize(it.cleanMB)}</span>
+                  </div>
+                  ${it.path ? `<div class="item-path">路径提示：${escapeHtml(it.path)}</div>` : ''}
+                  <div class="item-actions">
+                    <button class="btn-ghost btn-sm" data-edit="${escapeHtml(it.id)}">编辑</button>
+                    <button class="btn-danger btn-sm" data-del="${escapeHtml(it.id)}">删除</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+
+        // 更新顶部统计与全选按钮
+        const selItems = state.items.filter((it) => it.selected && it.cleanMB > 0);
+        const selMB = selItems.reduce((a, b) => a + Number(b.cleanMB), 0);
+        $('#selTotalText').textContent = fmtSize(selMB);
+        $('#selCountText').textContent = String(selItems.length);
+
+        const safeItems = state.items.filter((it) => it.safety === 'safe' && it.cleanMB > 0);
+        const allSafeSelected = safeItems.length > 0 && safeItems.every((it) => it.selected);
+        $('#btnToggleSelectSafe').textContent = allSafeSelected ? '取消全选' : '全选安全项';
+
+        updateFloatingBar();
+      }
+
+      function updateFloatingBar() {
+        const cleanActive = document.getElementById('view-clean').classList.contains('active');
+        const selItems = state.items.filter((it) => it.selected && it.cleanMB > 0);
+        const selMB = selItems.reduce((a, b) => a + Number(b.cleanMB), 0);
+        $('#fcbCount').textContent = String(selItems.length);
+        $('#fcbSize').textContent = fmtSize(selMB);
+        $('#floatingCleanBar').classList.toggle('show', cleanActive && selItems.length > 0);
+      }
+
+      /* ===== 3. 实时浏览器 API 检测 ===== */
+      async function runDiagnostics() {
+        const cards = [];
+
+        // deviceMemory
+        const dm = navigator.deviceMemory;
+        cards.push({
+          label: '设备近似运行内存',
+          badge: dm ? 'ok' : 'warn',
+          badgeText: dm ? '已读取' : '不支持',
+          value: dm ? `约 ${dm} GB` : '当前浏览器不支持',
+          api: 'navigator.deviceMemory',
+          note: '仅 Chromium HTTPS 环境可用，出于隐私保护会取整为 2 的幂次并限制上限；Safari/Firefox 需手动参考。'
+        });
+
+        // hardwareConcurrency
+        cards.push({
+          label: 'CPU 逻辑核心数',
+          badge: 'ok',
+          badgeText: '已读取',
+          value: navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} 核心` : '未知',
+          api: 'navigator.hardwareConcurrency',
+          note: '浏览器可见的逻辑处理器线程数。'
+        });
+
+        // storage.estimate
+        if (navigator.storage && navigator.storage.estimate) {
+          try {
+            const est = await navigator.storage.estimate();
+            const usage = est.usage || 0;
+            const quota = est.quota || 0;
+            const free = Math.max(0, quota - usage);
+            const pct = quota > 0 ? Math.min(100, (usage / quota) * 100) : 0;
+            let detailStr = '仅代表当前网页来源（Origin）配额，并非整机存储。';
+            if (est.usageDetails) {
+              const parts = Object.entries(est.usageDetails).map(([k, v]) => `${k}: ${fmtBytes(v)}`);
+              if (parts.length) detailStr += ` 分项：${parts.join('，')}`;
+            }
+            cards.push({
+              label: '当前站点存储配额与占用',
+              badge: 'ok',
+              badgeText: '真实配额',
+              value: `${fmtBytes(usage)} / ${fmtBytes(quota)}（剩余 ${fmtBytes(free)}）`,
+              api: 'navigator.storage.estimate()',
+              note: detailStr,
+              barPct: pct
+            });
+          } catch (e) {
+            cards.push({ label: '当前站点存储配额', badge: 'warn', badgeText: '读取失败', value: '无法读取', api: 'navigator.storage.estimate()', note: '可能处于无痕模式或受策略限制。' });
+          }
+        } else {
+          cards.push({ label: '当前站点存储配额', badge: 'warn', badgeText: '不支持', value: '不支持', api: 'navigator.storage.estimate()', note: '请使用现代浏览器 HTTPS 环境访问。' });
+        }
+
+        // performance.memory
+        if (performance && performance.memory) {
+          const pm = performance.memory;
+          const pct = pm.jsHeapSizeLimit > 0 ? (pm.usedJSHeapSize / pm.jsHeapSizeLimit) * 100 : 0;
+          cards.push({
+            label: 'JS 堆内存占用（当前标签页）',
+            badge: 'ok',
+            badgeText: '实时',
+            value: `${fmtBytes(pm.usedJSHeapSize)} / ${fmtBytes(pm.totalJSHeapSize)}`,
+            api: 'performance.memory',
+            note: `堆上限：${fmtBytes(pm.jsHeapSizeLimit)}`,
+            barPct: pct
+          });
+        } else {
+          cards.push({
+            label: 'JS 堆内存占用',
+            badge: 'warn',
+            badgeText: '不支持',
+            value: '仅 Chromium 系列支持',
+            api: 'performance.memory',
+            note: 'Safari / Firefox 出于隐私保护未暴露此非标准接口。'
+          });
+        }
+
+        // 屏幕与网络
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        cards.push({
+          label: '屏幕分辨率 / DPR',
+          badge: 'ok',
+          badgeText: '已读取',
+          value: `${screen.width} × ${screen.height}（@${window.devicePixelRatio || 1}x）`,
+          api: 'screen / devicePixelRatio',
+          note: `安全上下文 (HTTPS)：${window.isSecureContext ? '是' : '否'}`
+        });
+
+        let persistedText = '不支持检测';
+        if (navigator.storage && navigator.storage.persisted) {
+          try {
+            const p = await navigator.storage.persisted();
+            persistedText = p ? '已持久授权' : '默认临时策略';
+          } catch (e) {}
+        }
+        cards.push({
+          label: '网络状态与持久存储',
+          badge: 'primary',
+          badgeText: '环境信息',
+          value: conn ? `${conn.effectiveType || '未知'}（${conn.downlink || '?'} Mbps）` : (navigator.onLine ? '在线' : '离线'),
+          api: 'navigator.connection / storage.persisted()',
+          note: `持久存储状态：${persistedText}`
+        });
+
+        $('#diagGrid').innerHTML = cards.map((c) => `
+          <div class="diag-card">
+            <div class="diag-label">
+              <span>${escapeHtml(c.label)}</span>
+              <span class="badge ${c.badge}">${escapeHtml(c.badgeText)}</span>
+            </div>
+            <div class="diag-value">${escapeHtml(c.value)}</div>
+            ${typeof c.barPct === 'number' ? `<div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.max(1, c.barPct)}%;"></div></div>` : ''}
+            <div class="diag-api">${escapeHtml(c.api)}</div>
+            <div class="diag-note">${escapeHtml(c.note)}</div>
+          </div>
+        `).join('');
+
+        // Cache Storage 与 Storage 字节估算
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            $('#diagCacheKeys').textContent = keys.length ? `${keys.length} 个（${keys.join(', ')}）` : '0 个缓存库';
+          } else {
+            $('#diagCacheKeys').textContent = '当前环境不支持（需 HTTPS）';
+          }
+        } catch (e) {
+          $('#diagCacheKeys').textContent = '读取受限';
+        }
+
+        const calcBytes = (store) => {
+          let total = 0;
+          try {
+            for (let i = 0; i < store.length; i++) {
+              const k = store.key(i);
+              total += (k.length + (store.getItem(k) || '').length) * 2;
+            }
+          } catch (e) {}
+          return total;
+        };
+        $('#diagStorageBytes').textContent = `本地 ${fmtBytes(calcBytes(localStorage))} / 会话 ${fmtBytes(calcBytes(sessionStorage))}`;
+      }
+
+      /* ===== 4. 渲染清理指引 ===== */
+      function renderGuide() {
+        const list = GUIDE_DATA[state.guideTab] || [];
+        const doneCount = list.filter((x) => state.checklistDone[x.id]).length;
+        $('#guideProgressText').textContent = `${doneCount} / ${list.length}`;
+        $('#guideProgressBar').style.width = list.length ? `${(doneCount / list.length) * 100}%` : '0%';
+
+        $('#guideStepsList').innerHTML = list.map((step) => {
+          const checked = !!state.checklistDone[step.id];
+          return `
+            <label class="guide-step ${checked ? 'done' : ''}">
+              <input type="checkbox" data-guide-check="${escapeHtml(step.id)}" ${checked ? 'checked' : ''} />
+              <div>
+                <div class="guide-step-title">${escapeHtml(step.title)}</div>
+                <div class="guide-step-desc">${escapeHtml(step.desc)}</div>
+                ${step.warn ? `<div class="guide-warn">${escapeHtml(step.warn)}</div>` : ''}
+              </div>
+            </label>
+          `;
+        }).join('');
+      }
+
+      /* ===== 事件绑定 ===== */
+      $$('[data-tab]').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      $('#btnTheme').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+      // 设备容量弹窗
+      function openSettingsModal() {
+        $('#cfgTotalGb').value = String(state.settings.totalGB);
+        $('#cfgSystemGb').value = String(state.settings.systemGB);
+        $('#cfgRamGb').value = state.settings.ramOverrideGB ? String(state.settings.ramOverrideGB) : '';
+        openModal('settingsModal');
+      }
+      $('#btnOpenSettings').addEventListener('click', openSettingsModal);
+      $('#btnEditCapacity').addEventListener('click', openSettingsModal);
+      $('#btnEditRam').addEventListener('click', openSettingsModal);
+      $('#btnSaveSettings').addEventListener('click', () => {
+        state.settings.totalGB = Number($('#cfgTotalGb').value) || 256;
+        state.settings.systemGB = Math.max(5, Number($('#cfgSystemGb').value) || 24);
+        state.settings.ramOverrideGB = $('#cfgRamGb').value;
+        saveState();
+        renderOverview();
+        closeModal('settingsModal');
+        showToast('已保存设备容量与内存设置');
+      });
+
+      // 总览快捷操作
+      $('#btnQuickAnalyze').addEventListener('click', () => {
+        highlightRecommended = true;
+        state.filter = 'safe';
+        $$('#filterChips .chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === 'safe'));
+        renderCleanList();
+        switchTab('clean');
+        showToast('已筛选并高亮推荐安全清理项');
+        setTimeout(() => { highlightRecommended = false; renderCleanList(); }, 2500);
+      });
+      $('#btnQuickDiag').addEventListener('click', () => switchTab('diag'));
+      $('#btnQuickGuide').addEventListener('click', () => switchTab('guide'));
+
+      $('#btnClearHistory').addEventListener('click', () => {
+        if (!state.history.length) return showToast('暂无历史记录');
+        state.history = [];
+        saveState();
+        renderOverview();
+        showToast('已清空清理历史');
+      });
+
+      // 缓存清理工具栏
+      $('#searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderCleanList();
+      });
+      $('#btnSortToggle').addEventListener('click', () => {
+        state.sortBy = state.sortBy === 'clean' ? 'total' : 'clean';
+        $('#sortLabel').textContent = state.sortBy === 'clean' ? '可清理 ↓' : '总占用 ↓';
+        renderCleanList();
+      });
+      $('#filterChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.filter = chip.dataset.filter;
+        $$('#filterChips .chip').forEach((c) => c.classList.toggle('active', c === chip));
+        renderCleanList();
+      });
+      $('#btnToggleSelectSafe').addEventListener('click', () => {
+        const safeItems = state.items.filter((it) => it.safety === 'safe' && it.cleanMB > 0);
+        const allSelected = safeItems.length > 0 && safeItems.every((it) => it.selected);
+        safeItems.forEach((it) => { it.selected = !allSelected; });
+        saveState();
+        renderCleanList();
+      });
+      $('#btnRestoreSamples').addEventListener('click', () => {
+        state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        saveState();
+        renderOverview();
+        renderCleanList();
+        showToast('已恢复默认示例数据');
+      });
+      $('#btnClearItems').addEventListener('click', () => {
+        state.items = [];
+        saveState();
+        renderOverview();
+        renderCleanList();
+        showToast('已清空列表，可自行添加真实项目');
+      });
+
+      // 列表勾选 / 编辑 / 删除
+      $('#cleanItemsGrid').addEventListener('change', (e) => {
+        const id = e.target.dataset.check;
+        if (!id) return;
+        const item = state.items.find((x) => x.id === id);
+        if (item) {
+          item.selected = e.target.checked;
+          saveState();
+          renderCleanList();
+        }
+      });
+      $('#cleanItemsGrid').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        const delBtn = e.target.closest('[data-del]');
+        if (editBtn) {
+          const it = state.items.find((x) => x.id === editBtn.dataset.edit);
+          if (!it) return;
+          $('#itemModalTitle').textContent = '编辑清理项目';
+          $('#itemEditId').value = it.id;
+          $('#fName').value = it.name;
+          $('#fCat').value = it.category;
+          $('#fSafety').value = it.safety;
+          if (it.totalMB >= 1024) { $('#fTotalVal').value = round2(it.totalMB / 1024); $('#fTotalUnit').value = 'GB'; }
+          else { $('#fTotalVal').value = round2(it.totalMB); $('#fTotalUnit').value = 'MB'; }
+          if (it.cleanMB >= 1024) { $('#fCleanVal').value = round2(it.cleanMB / 1024); $('#fCleanUnit').value = 'GB'; }
+          else { $('#fCleanVal').value = round2(it.cleanMB); $('#fCleanUnit').value = 'MB'; }
+          $('#fPath').value = it.path || '';
+          openModal('itemModal');
+        } else if (delBtn) {
+          state.items = state.items.filter((x) => x.id !== delBtn.dataset.del);
+          saveState();
+          renderOverview();
+          renderCleanList();
+          showToast('已删除该项目');
+        }
+      });
+
+      // 添加/保存项目
+      $('#btnAddItem').addEventListener('click', () => {
+        $('#itemForm').reset();
+        $('#itemModalTitle').textContent = '添加清理项目';
+        $('#itemEditId').value = '';
+        $('#fTotalUnit').value = 'GB';
+        $('#fCleanUnit').value = 'MB';
+        openModal('itemModal');
+      });
+      $('#itemForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = $('#itemEditId').value;
+        const name = $('#fName').value.trim();
+        if (!name) return;
+        const tVal = Math.max(0, Number($('#fTotalVal').value) || 0);
+        const totalMB = $('#fTotalUnit').value === 'GB' ? tVal * 1024 : tVal;
+        const cVal = Math.max(0, Number($('#fCleanVal').value) || 0);
+        const cleanMB = Math.min(totalMB, $('#fCleanUnit').value === 'GB' ? cVal * 1024 : cVal);
+        const data = {
+          name,
+          category: $('#fCat').value,
+          safety: $('#fSafety').value,
+          totalMB: round2(totalMB),
+          cleanMB: round2(cleanMB),
+          path: $('#fPath').value.trim()
+        };
+        if (id) {
+          const idx = state.items.findIndex((x) => x.id === id);
+          if (idx >= 0) Object.assign(state.items[idx], data);
+          showToast('已更新项目');
+        } else {
+          state.items.unshift(Object.assign({ id: 'i_' + Date.now(), selected: true }, data));
+          showToast('已添加项目');
+        }
+        saveState();
+        renderOverview();
+        renderCleanList();
+        closeModal('itemModal');
+      });
+
+      // 执行清理规划弹窗与 1.2s 平滑动画
+      $('#btnExecuteClean').addEventListener('click', () => {
+        const sel = state.items.filter((x) => x.selected && x.cleanMB > 0);
+        if (!sel.length) return showToast('请先勾选至少一项');
+        const safeCount = sel.filter((x) => x.safety === 'safe').length;
+        const cautionCount = sel.length - safeCount;
+        const totalMB = sel.reduce((a, b) => a + b.cleanMB, 0);
+        $('#cleanConfirmBody').innerHTML = `
+          <p style="margin:0 0 8px;">即将记录清理 <strong>${sel.length}</strong> 项，预计释放 <strong style="color:var(--ok);">${fmtSize(totalMB)}</strong>：</p>
+          <p style="margin:0 0 6px;">• 安全可清：<strong>${safeCount}</strong> 项</p>
+          ${cautionCount > 0 ? `<p style="margin:0; color:var(--warn);">• 谨慎确认/需手动：<strong>${cautionCount}</strong> 项（请确保已在对应 App 内手动确认，避免误删聊天记录）</p>` : ''}
+        `;
+        $('#cleanProgressBox').style.display = 'none';
+        $('#cleanConfirmFoot').style.display = 'flex';
+        $('#cleanProgressFill').style.width = '0%';
+        openModal('cleanConfirmModal');
+      });
+
+      $('#btnConfirmExecute').addEventListener('click', () => {
+        const sel = state.items.filter((x) => x.selected && x.cleanMB > 0);
+        if (!sel.length) return;
+        $('#cleanConfirmFoot').style.display = 'none';
+        $('#cleanProgressBox').style.display = 'block';
+        const beforeFree = computeStorageSummary().freeMB;
+        const start = performance.now();
+        const duration = 1200;
+
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const pct = Math.round(t * 100);
+          $('#cleanProgressFill').style.width = `${pct}%`;
+          $('#cleanProgressPct').textContent = `${pct}%`;
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            let freedMB = 0;
+            sel.forEach((it) => {
+              freedMB += it.cleanMB;
+              it.totalMB = Math.max(0, round2(it.totalMB - it.cleanMB));
+              it.cleanMB = 0;
+              it.selected = false;
+            });
+            const afterFree = computeStorageSummary().freeMB;
+            state.history.unshift({
+              ts: Date.now(),
+              count: sel.length,
+              freedMB: round2(freedMB),
+              beforeFreeMB: round2(beforeFree),
+              afterFreeMB: round2(afterFree)
+            });
+            saveState();
+            renderOverview();
+            renderCleanList();
+            closeModal('cleanConfirmModal');
+            showToast(`已记录清理 ${sel.length} 项，释放 ${fmtSize(freedMB)}`);
+          }
+        }
+        requestAnimationFrame(step);
+      });
+
+      // 实时检测按钮
+      $('#btnRefreshDiag').addEventListener('click', () => {
+        runDiagnostics();
+        showToast('已刷新浏览器检测采样');
+      });
+
+      $('#btnCreateTestCache').addEventListener('click', async () => {
+        try {
+          const payload = '0'.repeat(50 * 1024);
+          sessionStorage.setItem('pm_test_50kb', payload);
+          if ('caches' in window) {
+            const cache = await caches.open('phonemem-temp-test');
+            await cache.put('/temp-test-50kb', new Response(payload));
+          }
+          await runDiagnostics();
+          showToast('已生成 50KB 临时测试缓存');
+        } catch (e) {
+          showToast('生成测试缓存失败（需 HTTPS）');
+        }
+      });
+
+      $('#btnRealClearWebCache').addEventListener('click', async () => {
+        let deleted = 0;
+        try {
+          sessionStorage.clear();
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            for (const k of keys) {
+              await caches.delete(k);
+              deleted++;
+            }
+          }
+          await runDiagnostics();
+          showToast(`已清理 sessionStorage 与 ${deleted} 个 Cache 缓存库`);
+        } catch (e) {
+          showToast('清理完成（部分受浏览器限制）');
+        }
+      });
+
+      $('#btnResetAllAppData').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.clear();
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        applyTheme(state.theme);
+        renderOverview();
+        renderCleanList();
+        renderGuide();
+        runDiagnostics();
+        showToast('已重置本应用全部本地数据');
+      });
+
+      // 清理指引
+      $('#guideTabs').addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.guideTab = chip.dataset.guide;
+        $$('#guideTabs .chip').forEach((c) => c.classList.toggle('active', c === chip));
+        renderGuide();
+      });
+      $('#guideStepsList').addEventListener('change', (e) => {
+        const id = e.target.dataset.guideCheck;
+        if (!id) return;
+        state.checklistDone[id] = e.target.checked;
+        saveState();
+        renderGuide();
+      });
+      $('#btnResetChecklist').addEventListener('click', () => {
+        state.checklistDone = {};
+        saveState();
+        renderGuide();
+        showToast('已重置本周清理清单');
+      });
+
+      // 备份与报告
+      $('#btnCopyReport').addEventListener('click', () => {
+        const s = computeStorageSummary();
+        const freed = state.history.reduce((a, b) => a + (Number(b.freedMB) || 0), 0);
+        const report = [
+          '【手机内存与存储清理总结报告】',
+          `总容量：${fmtGB(s.totalMB / 1024)}`,
+          `当前已用：${fmtSize(s.usedMB)} (${round2(s.pct)}%)`,
+          `可用空间：${fmtSize(s.freeMB)}`,
+          `当前可安全清理：${fmtSize(s.safeCleanMB)}`,
+          `历史累计已释放：${fmtSize(freed)}`,
+          `记录时间：${fmtTime(Date.now())}`
+        ].join('\n');
+        const ta = document.createElement('textarea');
+        ta.value = report;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已复制清理总结报告');
+        } catch (e) {
+          showToast('复制失败');
+        }
+        ta.remove();
+      });
+
+      $('#btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({
+          app: 'PhoneMem Helper',
+          version: '1.0.0',
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          items: state.items,
+          history: state.history,
+          checklistDone: state.checklistDone
+        }, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `phonemem-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('已导出 JSON 备份文件');
+      });
+
+      $('#btnOpenImport').addEventListener('click', () => {
+        $('#importFile').value = '';
+        $('#importText').value = '';
+        openModal('importModal');
+      });
+      $('#importFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { $('#importText').value = String(reader.result || ''); };
+        reader.readAsText(file);
+      });
+      $('#btnDoImport').addEventListener('click', () => {
+        const raw = $('#importText').value.trim();
+        if (!raw) return showToast('请先选择文件或粘贴 JSON');
+        try {
+          const d = JSON.parse(raw);
+          if (d.settings) state.settings = Object.assign({}, DEFAULT_STATE.settings, d.settings);
+          if (Array.isArray(d.items)) state.items = d.items;
+          if (Array.isArray(d.history)) state.history = d.history;
+          if (d.checklistDone) state.checklistDone = d.checklistDone;
+          saveState();
+          renderOverview();
+          renderCleanList();
+          renderGuide();
+          closeModal('importModal');
+          showToast('JSON 备份恢复成功');
+        } catch (e) {
+          showToast('JSON 解析失败，请检查格式');
+        }
+      });
+
+      // 关闭弹窗
+      $$('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
+      $$('.modal-backdrop').forEach((bg) => bg.addEventListener('click', (e) => {
+        if (e.target === bg) bg.classList.remove('open');
+      }));
+
+      /* ===== 初始化 ===== */
+      loadState();
+      applyTheme(state.theme);
+      renderOverview();
+      renderCleanList();
+      renderGuide();
+    })();
+  </script>
+</body>
+</html>
